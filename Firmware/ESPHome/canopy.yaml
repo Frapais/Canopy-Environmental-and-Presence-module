@@ -1,0 +1,15 @@
+# Canopy Environmental Module — ESPHome configuration
+# https://github.com/Frapais/Canopy-Environmental-and-Presence-module
+#
+# This is the configuration a user gets when they take control of a
+# Canopy in the ESPHome Device Builder ("Adopt"). It builds and runs
+# without any changes. The firmware that ships on new units is
+# canopy.factory.yaml, which is this file plus manufacturer updates.
+
+substitutions:
+  device_name: canopy
+  friendly_name: Canopy
+
+packages:
+  sprig_c3: !include packages/sprig-c3-base.yaml
+  canopy_sensors: !include packages/canopy-sensors.yaml

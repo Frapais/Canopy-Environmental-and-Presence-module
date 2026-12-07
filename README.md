@@ -35,8 +35,8 @@ calculator (works with any ESP32 board):
 - Air temperature and relative humidity
 - Air quality: **AQI**, **eCO₂** and **TVOC**
 - Ambient light in lux
-- 24 GHz **mmWave human presence** detection, including stationary targets (NOT implemented yet)
-- On-board **real-time clock** with a solder-jumper bypass (NOT implemented yet)
+- Footprint for a 24 GHz **HLK-LD2412 mmWave presence** sensor (hardware only, not supported by the shipped firmware yet)
+- On-board **real-time clock** with a solder-jumper bypass (hardware only, not supported by the shipped firmware yet)
 - Independent **power gating** of every sensor via GPIO, for true low-power deep-sleep operation
 - Secondary **battery connector** passed through to the Sprig-C3
 - Stacks directly onto the Sprig-C3 / C6 headers — no wiring
@@ -142,14 +142,44 @@ Two paths are supported. ESPHome is the fastest way to get entities into Home As
 
 ### ESPHome setup
 
-**Requirements:** Home Assistant with the ESPHome add-on installed.
+Canopy ships with ESPHome already installed. The configuration is public and lives in
+[`Firmware/ESPHome/`](Firmware/ESPHome):
 
-1. Plug the Canopy onto the Sprig-C3, then connect the Sprig-C3 to the machine running Home Assistant while holding **BOOT** (only needed the first time).
-2. In ESPHome, add a new device and pick **ESP32-C3**.
-3. Replace the generated YAML with the contents of [`Firmware/canopy-test.yaml`](Firmware/canopy-test.yaml).
-4. Set `wifi_ssid` and `wifi_password` in your ESPHome `secrets.yaml`.
-5. Upload, selecting the port that appears as a **USB JTAG** device.
-6. Configure the newly discovered device from Home Assistant settings.
+| File | What it is |
+| --- | --- |
+| [`canopy.factory.yaml`](Firmware/ESPHome/canopy.factory.yaml) | The firmware that ships on every unit: `canopy.yaml` plus Sprig Labs firmware updates |
+| [`canopy.yaml`](Firmware/ESPHome/canopy.yaml) | The configuration you get when you take control of the device |
+| [`packages/sprig-c3-base.yaml`](Firmware/ESPHome/packages/sprig-c3-base.yaml) | Sprig-C3 board: Wi-Fi, Improv, API, OTA, I²C bus, MAX17048 battery gauge |
+| [`packages/canopy-sensors.yaml`](Firmware/ESPHome/packages/canopy-sensors.yaml) | Canopy sensors and their power rails |
+
+**Connect it to Wi-Fi.** Use any one of these:
+
+- **Bluetooth:** power the Canopy near your phone. The Home Assistant companion app finds it and asks for your Wi-Fi
+  credentials (Improv over BLE).
+- **USB:** plug it into a computer and open [web.esphome.io](https://web.esphome.io), or the
+  [Canopy install page](https://frapais.github.io/Canopy-Environmental-and-Presence-module/), in Chrome or Edge,
+  then choose **Connect** and enter your Wi-Fi details (Improv over serial).
+- **Access point:** join the open `Canopy Setup` Wi-Fi network it creates and enter your credentials in the page
+  that opens.
+
+Home Assistant then discovers the Canopy automatically.
+
+**Updates.** New Sprig Labs firmware shows up as a **Firmware** update entity in Home Assistant.
+
+**Take control.** If you run the ESPHome Device Builder, the Canopy appears there as discovered. Press **Take
+control** (or **Adopt**) and you get a short configuration that imports `canopy.yaml`. Every component has an `id`,
+so you can change or remove anything with [`!extend` / `!remove`](https://esphome.io/components/packages/#extend).
+For example, to read the sensors every 5 minutes instead of every minute:
+
+```yaml
+sensor:
+  - id: !extend canopy_hdc1080
+    update_interval: 5min
+```
+
+**Re-flashing.** Hold **BOOT** on the Sprig-C3 while plugging in USB, then install from the
+[install page](https://frapais.github.io/Canopy-Environmental-and-Presence-module/) or with
+`esphome run Firmware/ESPHome/canopy.yaml`.
 
 ### MQTT setup
 
@@ -178,25 +208,21 @@ Hold the **BOOT** button for 5 seconds at any point to erase the stored credenti
 Canopy-Environmental-and-Presence-module/
 ├── README.md
 ├── LICENSE
-├── PCB/
-│   ├── Canopy-schematic.pdf          # exported schematic, readable without EDA software
-│   ├── Canopy-BOM.csv                # bill of materials
-│   ├── Gerbers/                      # zipped fabrication files
-│   ├── EasyEDA/                      # source project files
-│   └── Images/                       # renders: top, bottom, pinout
 ├── Firmware/
 │   ├── ESPHome/
-│   │   └── canopy.yaml               # full ESPHome configuration
-│   └── MQTT/
-│       └── Canopy_C3_mqtt/
-│           └── Canopy_C3_mqtt.ino    # standalone Arduino sketch with setup portal
-└── Enclosure/
-    ├── Env sensor enclosure - Body.stl
-    ├── Env sensor enclosure - Lid.stl
-    ├── Ball Joint - ball.stl
-    ├── Ball Joint - mount.stl
-    ├── Assembly.step
-    └── Images/                       # renders of the assembled unit
+│   │   ├── canopy.factory.yaml       # firmware shipped on every unit
+│   │   ├── canopy.yaml               # configuration imported when you take control
+│   │   └── packages/
+│   │       ├── sprig-c3-base.yaml    # Sprig-C3 board package
+│   │       └── canopy-sensors.yaml   # Canopy sensors
+│   ├── Canopy_C3_mqtt/
+│   │   └── Canopy_C3_mqtt.ino        # standalone Arduino/MQTT sketch with setup portal
+│   ├── Canopy low power test/        # PlatformIO deep-sleep experiments
+│   └── Deep_sleep_test_on_Sprig_C6/  # Arduino deep-sleep experiment
+├── Enclosure/                        # STL and STEP files for the housing and ball-joint mount
+├── Images/                           # renders and photos
+├── static/                           # browser install page (GitHub Pages)
+└── .github/workflows/                # firmware build and release
 ```
 
 ---

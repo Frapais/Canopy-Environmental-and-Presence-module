@@ -1,0 +1,30 @@
+name: Build
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Release Drafter"]
+    types: [completed]
+
+# The called workflow's draft-release jobs (read draft info, upload assets,
+# strip the pending warning) need contents: write; they only run on
+# workflow_run events. Fork pull requests still get a read-only token.
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_run' && 'release-drafter' || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build to Draft Release
+    # Builds Firmware/ESPHome/canopy.factory.yaml (every *.factory.yaml is
+    # discovered automatically) and, when triggered by a successful Release
+    # Drafter run, uploads the firmware and canopy.manifest.json to the
+    # current draft release. On pull_request / workflow_dispatch it only builds.
+    uses: esphome/workflows/.github/workflows/build-to-draft-release.yml@31d160e5f0ffa0ee65d5b27cb55c153d415f2abe  # 2026.10.2
+    with:
+      combined-name: canopy
+      esphome-version: 2026.11.2

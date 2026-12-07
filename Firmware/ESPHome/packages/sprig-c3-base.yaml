@@ -1,0 +1,106 @@
+# Sprig-C3 board package
+# ------------------------------------------------------------------
+# Everything that belongs to the Sprig-C3 (ESP32-C3) carrier itself:
+# chip, networking, provisioning, the shared I2C bus and the MAX17048
+# fuel gauge. Every SprigStack module includes this file and adds its
+# own sensor package on top.
+#
+# Every component has an `id`, so you can change or drop any part of it
+# from your own configuration with `!extend <id>` / `!remove <id>`.
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  # One firmware image for every unit: each board gets a unique name
+  name_add_mac_suffix: true
+
+esp32:
+  board: esp32-c3-devkitm-1
+  variant: esp32c3
+  framework:
+    type: esp-idf
+
+# USB-C on the Sprig-C3 is the ESP32-C3's native USB Serial/JTAG port,
+# which is the logger's default port on the C3 and what improv_serial uses.
+logger:
+  id: sprig_logger
+
+api:
+  id: sprig_api
+
+ota:
+  - platform: esphome
+    id: sprig_ota_esphome
+
+safe_mode:
+  id: sprig_safe_mode
+
+wifi:
+  id: sprig_wifi
+  # Fallback access point. Open on purpose: a shipped configuration may
+  # not contain passwords. It only appears while the board has no
+  # working Wi-Fi credentials.
+  ap:
+    ssid: ${friendly_name} Setup
+
+captive_portal:
+  id: sprig_captive_portal
+
+# Wi-Fi provisioning over Bluetooth LE (Home Assistant companion app)
+improv_ble:
+  id: sprig_improv_ble
+  authorizer: none
+
+# Wi-Fi provisioning over USB (https://web.esphome.io)
+improv_serial:
+  id: sprig_improv_serial
+
+i2c:
+  - id: sprig_i2c
+    sda: GPIO2
+    scl: GPIO3
+    scan: true
+    frequency: 100kHz
+
+sensor:
+  # MAX17048 fuel gauge on the Sprig-C3 (0x36)
+  - platform: max17043
+    id: sprig_fuel_gauge
+    i2c_id: sprig_i2c
+    update_interval: 60s
+    battery_voltage:
+      id: sprig_battery_voltage
+      name: Battery voltage
+      accuracy_decimals: 2
+    battery_level:
+      id: sprig_battery_level
+      name: Battery
+      accuracy_decimals: 0
+
+  - platform: wifi_signal
+    id: sprig_wifi_signal
+    name: Wi-Fi signal
+    update_interval: 60s
+    entity_category: diagnostic
+
+  - platform: uptime
+    id: sprig_uptime
+    name: Uptime
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: version
+    id: sprig_esphome_version
+    name: ESPHome version
+    hide_timestamp: true
+
+button:
+  - platform: restart
+    id: sprig_restart
+    name: Restart
+  - platform: safe_mode
+    id: sprig_restart_safe_mode
+    name: Restart in safe mode
+  - platform: factory_reset
+    id: sprig_factory_reset
+    name: Factory reset
