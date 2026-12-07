@@ -1,0 +1,83 @@
+# Canopy sensor package
+# ------------------------------------------------------------------
+# The sensors on the Canopy PCB. Each sensor has its own supply rail,
+# switched by a GPIO:
+#   GPIO8  HDC1080   temperature / humidity   0x40
+#   GPIO0  ENS160    AQI / eCO2 / TVOC        0x53
+#   GPIO7  VEML6030  ambient light            0x48
+#
+# The rails are switched on at boot, before the sensors are set up, and
+# stay on: the ENS160 needs a few minutes of continuous operation before
+# its gas readings are valid, so it is never power-cycled between reads.
+
+switch:
+  - platform: gpio
+    id: canopy_hdc1080_power
+    name: HDC1080 power
+    pin: GPIO8
+    restore_mode: ALWAYS_ON
+    entity_category: config
+    internal: true
+  - platform: gpio
+    id: canopy_ens160_power
+    name: ENS160 power
+    pin: GPIO0
+    restore_mode: ALWAYS_ON
+    entity_category: config
+    internal: true
+  - platform: gpio
+    id: canopy_veml6030_power
+    name: VEML6030 power
+    pin: GPIO7
+    restore_mode: ALWAYS_ON
+    entity_category: config
+    internal: true
+
+esphome:
+  on_boot:
+    # Runs after the rails are switched on (hardware, priority 800) and
+    # before the I2C sensors are set up (data, priority 600).
+    - priority: 700
+      then:
+        - lambda: delay(50);  // let the sensor rails settle
+
+sensor:
+  - platform: hdc1080
+    id: canopy_hdc1080
+    i2c_id: sprig_i2c
+    address: 0x40
+    update_interval: 60s
+    temperature:
+      id: canopy_temperature
+      name: Temperature
+    humidity:
+      id: canopy_humidity
+      name: Humidity
+
+  - platform: ens160_i2c
+    id: canopy_ens160
+    i2c_id: sprig_i2c
+    address: 0x53
+    update_interval: 60s
+    eco2:
+      id: canopy_eco2
+      name: eCO2
+    tvoc:
+      id: canopy_tvoc
+      name: TVOC
+    aqi:
+      id: canopy_aqi
+      name: Air quality index
+    compensation:
+      temperature: canopy_temperature
+      humidity: canopy_humidity
+
+  - platform: veml7700
+    id: canopy_veml6030
+    i2c_id: sprig_i2c
+    address: 0x48
+    update_interval: 60s
+    ambient_light:
+      id: canopy_illuminance
+      name: Illuminance
+
